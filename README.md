@@ -22,7 +22,7 @@ FastAPI  ─┬─ POST /chat, POST /chat/voice     RAG + voix
                 ├─ MySQL          documents, chunks, conversations, opportunités
                 ├─ ChromaDB       dic_documents, dic_opportunities (reconstructible)
                 ├─ Gemini         extraction de veille + réponses
-                ├─ Whisper        transcription audio (fr)
+                ├─ Groq Whisper   transcription audio (fr), API gratuite
                 └─ edge-tts       synthèse vocale française
 ```
 
@@ -32,7 +32,7 @@ FastAPI  ─┬─ POST /chat, POST /chat/voice     RAG + voix
 | `app/db.py` | Modèles SQLAlchemy et sessions |
 | `app/documents/` | PDF : extraction, découpage, ingestion |
 | `app/rag/` | Recherche, prompt, Gemini, service de chat |
-| `app/voice/` | Whisper + edge-tts |
+| `app/voice/` | Groq Whisper + edge-tts |
 | `app/security.py` | Jetons et limitation de débit |
 | `app/collectors/`, `app/pipeline.py` | Module de veille |
 | `Dockerfile`, `render.yaml` | Image et blueprint Render |
@@ -72,8 +72,9 @@ Aucune clé n'est écrite dans le code. Copie `.env.example` et renseigne les se
 | `GEMINI_API_KEY` | Clé Gemini | secret, vide par défaut |
 | `GEMINI_MODEL` | Modèle Gemini | `gemini-2.5-flash` |
 | `LLM_DELAY_SECONDS` | Pause entre appels Gemini | `4` |
-| `OPENAI_API_KEY` | Clé Whisper | secret, vide par défaut |
-| `WHISPER_MODEL` | Modèle de transcription | `whisper-1` |
+| `GROQ_API_KEY` | Clé Groq Whisper (STT gratuit principal) | secret, vide par défaut |
+| `GROQ_WHISPER_MODEL` | Modèle de transcription Groq | `whisper-large-v3-turbo` |
+| `OPENAI_API_KEY` | Ancienne clé OpenAI, optionnelle | non utilisée par le STT |
 | `TTS_ENGINE` | Moteur de synthèse | `edge-tts` |
 | `TTS_VOICE` | Voix française | `fr-FR-DeniseNeural` |
 | `KAGGLE_USERNAME` / `KAGGLE_KEY` | Source Kaggle | optionnel |
@@ -118,7 +119,7 @@ Aucune clé n'est écrite dans le code. Copie `.env.example` et renseigne les se
 3. Dans Render : **New > Blueprint**, choisis le dépôt. `render.yaml` crée un
    service web Docker, plan `free`, health check `/health`.
 4. Renseigne les secrets (`sync: false`) : `DATABASE_URL`, `GEMINI_API_KEY`,
-   `OPENAI_API_KEY`, `ADMIN_TOKEN`, `SCRAPE_TOKEN`.
+   `GROQ_API_KEY`, `ADMIN_TOKEN`, `SCRAPE_TOKEN`. `OPENAI_API_KEY` peut rester vide.
 5. Laisse `CORS_ORIGINS=https://dicsite.onrender.com` sauf si le site change d'adresse.
 6. Déploie. Vérifie `https://<ton-service>.onrender.com/health` puis `/docs`.
 7. Après **chaque redémarrage** (le disque gratuit est effacé), reconnecte-toi

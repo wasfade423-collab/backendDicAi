@@ -7,8 +7,9 @@ def test_valeurs_par_defaut_du_backend_complet(monkeypatch):
         "DATABASE_URL",
         "GEMINI_API_KEY",
         "GEMINI_MODEL",
+        "GROQ_API_KEY",
+        "GROQ_WHISPER_MODEL",
         "OPENAI_API_KEY",
-        "WHISPER_MODEL",
         "TTS_ENGINE",
         "TTS_VOICE",
         "SCRAPE_TOKEN",
@@ -29,8 +30,9 @@ def test_valeurs_par_defaut_du_backend_complet(monkeypatch):
     assert cfg.database_url.startswith("sqlite:")
     assert cfg.gemini_api_key == ""
     assert cfg.gemini_model == "gemini-2.5-flash"
+    assert cfg.groq_api_key == ""
+    assert cfg.groq_whisper_model == "whisper-large-v3-turbo"
     assert cfg.openai_api_key == ""
-    assert cfg.whisper_model == "whisper-1"
     assert cfg.tts_engine == "edge-tts"
     assert cfg.tts_voice == "fr-FR-DeniseNeural"
     assert cfg.scrape_token == ""
@@ -53,11 +55,12 @@ def test_aucune_cle_secrete_en_dur():
     source = Path("app/config.py").read_text(encoding="utf-8")
     exemple = Path(".env.example").read_text(encoding="utf-8")
     assert "AIza" not in source and "sk-" not in source
-    assert "GEMINI_API_KEY=" in exemple and "OPENAI_API_KEY=" in exemple
+    assert "GEMINI_API_KEY=" in exemple and "GROQ_API_KEY=" in exemple
+    assert "OPENAI_API_KEY=" in exemple
     assert "SCRAPE_TOKEN=" in exemple and "ADMIN_TOKEN=" in exemple
     # Les lignes d'exemple des secrets sont vides : rien n'est livré en clair.
     for ligne in exemple.splitlines():
-        if ligne.startswith(("GEMINI_API_KEY=", "OPENAI_API_KEY=", "SCRAPE_TOKEN=", "ADMIN_TOKEN=")):
+        if ligne.startswith(("GEMINI_API_KEY=", "GROQ_API_KEY=", "OPENAI_API_KEY=", "SCRAPE_TOKEN=", "ADMIN_TOKEN=")):
             assert ligne.split("=", 1)[1] == ""
 
 
@@ -65,8 +68,9 @@ def test_surcharge_par_variables_d_environnement(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "mysql+pymysql://dic:secret@localhost:3306/dic_ai?charset=utf8mb4")
     monkeypatch.setenv("GEMINI_API_KEY", "cle-gemini-test")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-2.0-flash")
+    monkeypatch.setenv("GROQ_API_KEY", "cle-groq-test")
+    monkeypatch.setenv("GROQ_WHISPER_MODEL", "whisper-large-v3")
     monkeypatch.setenv("OPENAI_API_KEY", "cle-openai-test")
-    monkeypatch.setenv("WHISPER_MODEL", "whisper-1")
     monkeypatch.setenv("TTS_VOICE", "fr-FR-HenriNeural")
     monkeypatch.setenv("SCRAPE_TOKEN", "jeton-scrape")
     monkeypatch.setenv("ADMIN_TOKEN", "jeton-admin")
@@ -81,6 +85,8 @@ def test_surcharge_par_variables_d_environnement(monkeypatch):
     assert cfg.database_url.startswith("mysql+pymysql://")
     assert cfg.gemini_api_key == "cle-gemini-test"
     assert cfg.gemini_model == "gemini-2.0-flash"
+    assert cfg.groq_api_key == "cle-groq-test"
+    assert cfg.groq_whisper_model == "whisper-large-v3"
     assert cfg.openai_api_key == "cle-openai-test"
     assert cfg.tts_voice == "fr-FR-HenriNeural"
     assert cfg.scrape_token == "jeton-scrape"

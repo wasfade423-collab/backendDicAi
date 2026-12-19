@@ -64,7 +64,7 @@ def test_render_yaml_blueprint_gratuit():
     assert "runtime: docker" in contenu
     assert "plan: free" in contenu
     assert "healthCheckPath: /health" in contenu
-    for secret in ("DATABASE_URL", "GEMINI_API_KEY", "OPENAI_API_KEY", "ADMIN_TOKEN", "SCRAPE_TOKEN"):
+    for secret in ("DATABASE_URL", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY", "ADMIN_TOKEN", "SCRAPE_TOKEN"):
         assert secret in contenu
         # Chaque secret est déclaré sans valeur, à coller dans Render.
         bloc = contenu.split(f"key: {secret}", 1)[1].split("- key:", 1)[0]
@@ -87,7 +87,7 @@ def test_env_example_couvre_toute_la_config_sans_secret():
     manquantes = _variables_config() - _variables_exemple()
     assert not manquantes, f"variables absentes de .env.example : {sorted(manquantes)}"
     exemple = _lire(".env.example")
-    for secret in ("GEMINI_API_KEY", "OPENAI_API_KEY", "SCRAPE_TOKEN", "ADMIN_TOKEN"):
+    for secret in ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY", "SCRAPE_TOKEN", "ADMIN_TOKEN"):
         assert f"{secret}=" in exemple
         for ligne in exemple.splitlines():
             if ligne.startswith(f"{secret}="):

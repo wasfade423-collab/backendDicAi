@@ -48,9 +48,12 @@ class Settings:
         self.gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
         self.llm_delay_seconds = float(os.getenv("LLM_DELAY_SECONDS", "4"))
 
-        # OpenAI Whisper : transcription de la voix (STT)
+        # Groq Whisper : transcription de la voix (STT), fournisseur gratuit principal
+        # Clé : https://console.groq.com/keys
+        self.groq_api_key = os.getenv("GROQ_API_KEY", "")
+        self.groq_whisper_model = os.getenv("GROQ_WHISPER_MODEL", "whisper-large-v3-turbo")
+        # OPENAI_API_KEY reste optionnelle (ancien fournisseur STT, non utilisé par défaut)
         self.openai_api_key = os.getenv("OPENAI_API_KEY", "")
-        self.whisper_model = os.getenv("WHISPER_MODEL", "whisper-1")
 
         # Synthèse vocale gratuite (TTS) via edge-tts
         self.tts_engine = os.getenv("TTS_ENGINE", "edge-tts")

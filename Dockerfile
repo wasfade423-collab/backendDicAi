@@ -25,7 +25,7 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
     && pip install --no-cache-dir --force-reinstall --no-deps torch --index-url https://download.pytorch.org/whl/cpu \
     && python -c "import torch; assert torch.version.cuda is None, torch.__version__" \
     && (pip freeze | grep -E '^(nvidia-|cuda-|triton==)' | cut -d= -f1 | xargs -r pip uninstall -y || true) \
-    && python -c "import torch, sentence_transformers, chromadb, fitz, bs4, edge_tts, openai, fastapi; assert torch.version.cuda is None" \
+    && python -c "import torch, sentence_transformers, chromadb, fitz, bs4, edge_tts, httpx, fastapi; assert torch.version.cuda is None" \
     && rm -rf /root/.cache /tmp/*
 
 FROM python:3.11-slim

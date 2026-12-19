@@ -1,9 +1,10 @@
-"""Tests de l'étape 4 : validation audio et POST /chat/voice (sans réseau)."""
+"""Tests de l'étape 4 : validation audio, Groq Whisper et POST /chat/voice (sans réseau)."""
 from __future__ import annotations
 
 import base64
 
 import chromadb
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -13,8 +14,14 @@ from app.db import Conversation, session_scope
 from app.rag.embeddings import definir_encodeur
 from app.rag.generator import definir_client
 from app.rag.retriever import definir_collections
-from app.voice.stt import AudioInvalide, TranscriptionIndisponible, definir_client as definir_whisper
-from app.voice.stt import valider_audio
+from app.voice.stt import (
+    AudioInvalide,
+    TranscriptionIndisponible,
+    URL_GROQ_TRANSCRIPTIONS,
+    definir_client as definir_whisper,
+    transcrire,
+    valider_audio,
+)
 from app.voice.tts import SyntheseIndisponible, definir_synthetiseur
 
 
@@ -177,3 +184,86 @@ def test_chat_voice_rejette_un_format_invalide(voice_pret):
     with _client() as client:
         reponse = _post_voice(client, "question.ogg", b"fake-ogg", mime="audio/ogg")
     assert reponse.status_code == 400
+
+
+# ---------- Groq Whisper (mocks httpx, sans réseau) ----------
+class _ReponseGroq:
+    def __init__(self, payload, status_code: int = 200):
+        self._payload = payload
+        self.status_code = status_code
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            requete = httpx.Request("POST", URL_GROQ_TRANSCRIPTIONS)
+            reponse = httpx.Response(self.status_code, request=requete)
+            raise httpx.HTTPStatusError("erreur Groq", request=requete, response=reponse)
+
+    def json(self):
+        if isinstance(self._payload, Exception):
+            raise self._payload
+        return self._payload
+
+
+def test_groq_whisper_transcrit_en_francais(monkeypatch):
+    definir_whisper(None)
+    monkeypatch.setattr(settings, "groq_api_key", "cle-groq-test")
+    monkeypatch.setattr(settings, "groq_whisper_model", "whisper-large-v3-turbo")
+    appels = {}
+
+    def faux_post(url, **kwargs):
+        appels["url"] = url
+        appels["kwargs"] = kwargs
+        return _ReponseGroq({"text": "  Bonjour le DIC  "})
+
+    monkeypatch.setattr("app.voice.stt.httpx.post", faux_post)
+    texte = transcrire(b"RIFF-fake-wav", "question.wav")
+    assert texte == "Bonjour le DIC"
+    assert appels["url"] == URL_GROQ_TRANSCRIPTIONS
+    assert appels["kwargs"]["headers"]["Authorization"] == "Bearer cle-groq-test"
+    assert appels["kwargs"]["data"]["model"] == "whisper-large-v3-turbo"
+    assert appels["kwargs"]["data"]["language"] == "fr"
+    nom, contenu, mime = appels["kwargs"]["files"]["file"]
+    assert nom == "question.wav"
+    assert contenu == b"RIFF-fake-wav"
+    assert mime == "audio/wav"
+
+
+def test_groq_whisper_sans_cle_est_indisponible(monkeypatch):
+    definir_whisper(None)
+    monkeypatch.setattr(settings, "groq_api_key", "")
+    with pytest.raises(TranscriptionIndisponible, match="GROQ_API_KEY"):
+        transcrire(b"RIFF-fake-wav", "question.wav")
+
+
+def test_groq_whisper_erreur_http(monkeypatch):
+    definir_whisper(None)
+    monkeypatch.setattr(settings, "groq_api_key", "cle-groq-test")
+    monkeypatch.setattr(
+        "app.voice.stt.httpx.post",
+        lambda url, **kwargs: _ReponseGroq({"error": "nope"}, status_code=503),
+    )
+    with pytest.raises(TranscriptionIndisponible, match="Groq Whisper"):
+        transcrire(b"RIFF-fake-wav", "question.wav")
+
+
+def test_groq_whisper_delai_depasse(monkeypatch):
+    definir_whisper(None)
+    monkeypatch.setattr(settings, "groq_api_key", "cle-groq-test")
+
+    def timeout(url, **kwargs):
+        raise httpx.TimeoutException("trop lent")
+
+    monkeypatch.setattr("app.voice.stt.httpx.post", timeout)
+    with pytest.raises(TranscriptionIndisponible, match="Délai"):
+        transcrire(b"RIFF-fake-wav", "question.wav")
+
+
+def test_groq_whisper_reponse_inattendue(monkeypatch):
+    definir_whisper(None)
+    monkeypatch.setattr(settings, "groq_api_key", "cle-groq-test")
+    monkeypatch.setattr(
+        "app.voice.stt.httpx.post",
+        lambda url, **kwargs: _ReponseGroq(["pas-un-objet"]),
+    )
+    with pytest.raises(TranscriptionIndisponible, match="inattendue"):
+        transcrire(b"RIFF-fake-wav", "question.wav")

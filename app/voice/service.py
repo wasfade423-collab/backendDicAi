@@ -1,4 +1,4 @@
-"""Flux vocal : validation, Whisper, pipeline RAG, puis synthèse edge-tts."""
+"""Flux vocal : validation, Groq Whisper, pipeline RAG, puis synthèse edge-tts."""
 from __future__ import annotations
 
 import base64
