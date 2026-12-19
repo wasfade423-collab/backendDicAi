@@ -1,0 +1,39 @@
+# Développement local : MySQL 8 + backend FastAPI.
+# Copie .env.example vers .env avant de lancer : docker compose up --build
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: dic_veille
+      MYSQL_USER: dic
+      MYSQL_PASSWORD: dic
+      MYSQL_ROOT_PASSWORD: dic_root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-udic", "-pdic"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: mysql+pymysql://dic:dic@mysql:3306/dic_veille?charset=utf8mb4
+      PORT: "8000"
+      SCHEDULER_ENABLED: "true"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

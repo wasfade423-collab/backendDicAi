@@ -1,0 +1,23 @@
+name: Déclencher la veille DIC
+
+# Réveille le service Render (qui s'endort en offre gratuite) et lance un passage de veille.
+# Le service décide lui-même quelles sources sont à visiter selon leur "frequency_hours".
+on:
+  schedule:
+    - cron: "15 */6 * * *"   # toutes les 6 heures (heure UTC)
+  workflow_dispatch:          # bouton "Run workflow" pour tester à la main
+
+jobs:
+  declencher:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appeler POST /scrape/run
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          SCRAPE_TOKEN: ${{ secrets.SCRAPE_TOKEN }}
+        run: |
+          # Un service Render endormi peut mettre ~1 minute à répondre : d'où les délais larges.
+          curl --fail --silent --show-error \
+               --max-time 150 --retry 3 --retry-delay 20 --retry-all-errors \
+               -X POST "$APP_URL/scrape/run" \
+               -H "X-Scrape-Token: $SCRAPE_TOKEN"

@@ -1,0 +1,65 @@
+# Blueprint Render : service web Docker, offre gratuite.
+# Les secrets (sync: false) se collent dans le tableau de bord Render, jamais dans Git.
+services:
+  - type: web
+    name: dic-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SOURCES_FILE
+        value: config/sources.yaml
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: LLM_DELAY_SECONDS
+        value: "4"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: WHISPER_MODEL
+        value: whisper-1
+      - key: TTS_ENGINE
+        value: edge-tts
+      - key: TTS_VOICE
+        value: fr-FR-DeniseNeural
+      - key: KAGGLE_USERNAME
+        sync: false
+      - key: KAGGLE_KEY
+        sync: false
+      - key: SCRAPE_TOKEN
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: REQUEST_DELAY_SECONDS
+        value: "3"
+      - key: SCHEDULER_ENABLED
+        value: "true"
+      - key: SCHEDULER_TICK_MINUTES
+        value: "60"
+      - key: CORS_ORIGINS
+        value: https://dicsite.onrender.com
+      - key: ENABLE_VECTORSTORE
+        value: "false"
+      - key: CHROMA_PATH
+        value: ./chroma_data
+      - key: EMBEDDING_MODEL
+        value: paraphrase-multilingual-MiniLM-L12-v2
+      - key: CHROMA_COLLECTION_DOCUMENTS
+        value: dic_documents
+      - key: CHROMA_COLLECTION_OPPORTUNITIES
+        value: dic_opportunities
+      - key: MAX_PDF_BYTES
+        value: "10485760"
+      - key: MAX_AUDIO_BYTES
+        value: "10485760"
+      - key: CHAT_RATE_LIMIT
+        value: 30/minute
+      - key: CHAT_VOICE_RATE_LIMIT
+        value: 10/minute
+      - key: LOG_LEVEL
+        value: INFO

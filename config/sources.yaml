@@ -1,0 +1,57 @@
+# Sources de veille du DIC.
+# type : html | rss | playwright | kaggle_api
+#  - html       : page statique lue avec httpx + BeautifulSoup
+#  - rss        : flux RSS, structuré, sans appel à Gemini
+#  - playwright : page chargée par JavaScript (navigateur headless)
+#  - kaggle_api : API officielle de Kaggle (clé requise)
+# Une source peut avoir "url" (une adresse) ou "urls" (plusieurs).
+
+defaults:
+  frequency_hours: 24     # fréquence minimale entre deux passages
+  max_chars: 20000        # texte envoyé à Gemini (limite le coût)
+  enabled: true
+
+sources:
+  - name: CTFtime
+    type: rss
+    url: https://ctftime.org/event/list/upcoming/rss/
+    category_hint: ctf
+    frequency_hours: 12
+
+  - name: Devpost
+    type: playwright
+    url: https://devpost.com/hackathons
+    category_hint: hackathon
+    frequency_hours: 24
+
+  - name: Kaggle
+    type: kaggle_api
+    url: https://www.kaggle.com/competitions
+    category_hint: concours
+    frequency_hours: 24
+
+  - name: GDG Bénin
+    type: html
+    url: https://gdg.community.dev/gdg-benin/
+    category_hint: conference
+    frequency_hours: 24
+
+  - name: Tekbot
+    type: html
+    urls:
+      - https://www.tekbot.io/
+      - https://www.tekbot.io/evenements
+    category_hint: concours
+    frequency_hours: 24
+
+  - name: IndabaX Bénin
+    type: html
+    url: https://www.indabax.bj/
+    category_hint: conference
+    frequency_hours: 48
+
+  - name: ASIN
+    type: html
+    url: https://asin.bj/articles/
+    category_hint: autre
+    frequency_hours: 24
