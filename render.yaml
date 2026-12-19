@@ -17,10 +17,12 @@ services:
         value: gemini-2.5-flash
       - key: LLM_DELAY_SECONDS
         value: "4"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_WHISPER_MODEL
+        value: whisper-large-v3-turbo
       - key: OPENAI_API_KEY
         sync: false
-      - key: WHISPER_MODEL
-        value: whisper-1
       - key: TTS_ENGINE
         value: edge-tts
       - key: TTS_VOICE

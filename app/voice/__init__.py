@@ -1,4 +1,4 @@
-"""Module voix : transcription Whisper, synthèse edge-tts et chat vocal."""
+"""Module voix : transcription Groq Whisper, synthèse edge-tts et chat vocal."""
 
 from .service import repondre_vocal
 from .stt import AudioInvalide, TranscriptionIndisponible, transcrire_async, valider_audio

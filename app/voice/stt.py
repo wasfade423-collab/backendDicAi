@@ -1,11 +1,12 @@
-"""Transcription audio : validation du fichier puis appel à OpenAI Whisper."""
+"""Transcription audio : validation du fichier puis appel à Groq Whisper."""
 from __future__ import annotations
 
 import asyncio
-import io
 import logging
 from collections.abc import Callable
 from pathlib import Path
+
+import httpx
 
 from ..config import settings
 
@@ -17,6 +18,10 @@ TYPES_MIME = {
     "mp3": "audio/mpeg",
     "webm": "audio/webm",
 }
+# Endpoint OpenAI-compatible de Groq (STT gratuit).
+URL_GROQ_TRANSCRIPTIONS = "https://api.groq.com/openai/v1/audio/transcriptions"
+LANGUE_TRANSCRIPTION = "fr"
+DELAI_GROQ_SECONDES = 60
 
 # Client injectable : (contenu, nom_fichier) -> texte, pour les tests sans réseau.
 _client: Callable[[bytes, str], str] | None = None
@@ -54,26 +59,45 @@ def valider_audio(contenu: bytes, nom_fichier: str | None) -> str:
     return extension
 
 
-def _appeler_whisper(contenu: bytes, nom_fichier: str) -> str:
-    if not settings.openai_api_key:
-        raise TranscriptionIndisponible("OPENAI_API_KEY manquante (voir .env.example)")
-    from openai import OpenAI
-
+def _fichier_multipart(contenu: bytes, nom_fichier: str) -> tuple[str, bytes, str]:
+    """Prépare le triplet (nom, octets, type MIME) attendu par l'API Groq."""
     extension = extension_audio(nom_fichier) or "wav"
-    tampon = io.BytesIO(contenu)
-    tampon.name = nom_fichier or f"audio.{extension}"
+    nom = nom_fichier or f"audio.{extension}"
+    mime = TYPES_MIME.get(extension, "application/octet-stream")
+    return nom, contenu, mime
+
+
+def _texte_transcription(payload: object) -> str:
+    """Extrait le champ texte de la réponse JSON Groq."""
+    if not isinstance(payload, dict):
+        raise TranscriptionIndisponible("Réponse Groq Whisper inattendue")
+    return (payload.get("text") or "").strip()
+
+
+def _appeler_whisper(contenu: bytes, nom_fichier: str) -> str:
+    """Envoie l'audio à Groq Whisper et retourne le texte transcrit."""
+    if not settings.groq_api_key:
+        raise TranscriptionIndisponible("GROQ_API_KEY manquante (voir .env.example)")
+    nom, octets, mime = _fichier_multipart(contenu, nom_fichier)
     try:
-        client = OpenAI(api_key=settings.openai_api_key)
-        resultat = client.audio.transcriptions.create(
-            model=settings.whisper_model,
-            file=tampon,
-            language="fr",
+        reponse = httpx.post(
+            URL_GROQ_TRANSCRIPTIONS,
+            headers={"Authorization": f"Bearer {settings.groq_api_key}"},
+            files={"file": (nom, octets, mime)},
+            data={"model": settings.groq_whisper_model, "language": LANGUE_TRANSCRIPTION},
+            timeout=DELAI_GROQ_SECONDES,
         )
+        reponse.raise_for_status()
+        payload = reponse.json()
     except TranscriptionIndisponible:
         raise
-    except Exception as exc:
-        raise TranscriptionIndisponible("Erreur de l'API OpenAI Whisper") from exc
-    return (getattr(resultat, "text", None) or "").strip()
+    except httpx.TimeoutException as exc:
+        raise TranscriptionIndisponible("Délai dépassé en appelant Groq Whisper") from exc
+    except httpx.HTTPError as exc:
+        raise TranscriptionIndisponible("Erreur de l'API Groq Whisper") from exc
+    except (TypeError, ValueError) as exc:
+        raise TranscriptionIndisponible("Réponse Groq Whisper inattendue") from exc
+    return _texte_transcription(payload)
 
 
 def transcrire(contenu: bytes, nom_fichier: str) -> str:
